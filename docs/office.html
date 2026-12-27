@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FOS Office</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101722;color:white;font-family:Arial,sans-serif;min-height:100vh}
+header{background:#192638;padding:18px;display:flex;justify-content:space-between;align-items:center}
+header h1{margin:0;font-size:23px}
+header span{color:#66c6ff}
+nav{display:flex;gap:8px;padding:12px;overflow-x:auto;background:#172131}
+button{border:0;border-radius:9px;padding:12px;background:#263951;color:white;font-weight:bold;cursor:pointer}
+button.active,.primary{background:#147ed0}
+main{padding:16px;max-width:1100px;margin:auto}
+h2{margin-top:5px}
+.apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.app{background:#1c293a;border:1px solid #34465c;border-radius:13px;padding:16px;min-height:130px;cursor:pointer}
+.app:hover{background:#293d55}
+.app .icon{font-size:34px}
+.app h3{margin:10px 0 5px}
+.app p{color:#aab8c8;font-size:12px}
+#workspace{display:none;background:#192638;padding:16px;border-radius:14px;margin-top:15px}
+input,textarea,select{width:100%;padding:12px;border:1px solid #40536a;border-radius:8px;background:#101722;color:white;margin:7px 0}
+textarea{min-height:250px;resize:vertical;font-family:Arial}
+.toolbar{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+#files{margin-top:15px}
+.file{background:#202e40;padding:12px;margin:6px 0;border-radius:8px;display:flex;justify-content:space-between;gap:10px}
+#notice{color:#91caff;font-size:13px}
+</style>
+</head>
+<body>
+
+<header>
+<h1><span>FOS</span> Office</h1>
+<div>FREE OFFICE SUITE</div>
+</header>
+
+<nav>
+<button class="active" onclick="showPage('home',this)">Home</button>
+<button onclick="showPage('writer',this)">Writer</button>
+<button onclick="showPage('sheets',this)">Sheets</button>
+<button onclick="showPage('slides',this)">Slides</button>
+<button onclick="showPage('files',this)">Files</button>
+</nav>
+
+<main>
+<section id="home">
+<h2>Welcome to FOS Office</h2>
+<p>Deine kostenlose Office-Zentrale für FOS.</p>
+<div class="apps">
+<div class="app" onclick="openApp('writer')">
+<div class="icon">📝</div><h3>FOS Writer</h3><p>Dokumente schreiben und speichern</p>
+</div>
+<div class="app" onclick="openApp('sheets')">
+<div class="icon">📊</div><h3>FOS Sheets</h3><p>Tabellen und Berechnungen</p>
+</div>
+<div class="app" onclick="openApp('slides')">
+<div class="icon">📽️</div><h3>FOS Slides</h3><p>Präsentationen erstellen</p>
+</div>
+<div class="app" onclick="openApp('files')">
+<div class="icon">📁</div><h3>FOS Files</h3><p>Dokumente verwalten</p>
+</div>
+<div class="app" onclick="openImport()">
+<div class="icon">📥</div><h3>Import</h3><p>Dokumente vom Gerät öffnen</p>
+</div>
+<div class="app" onclick="exportCurrent()">
+<div class="icon">📤</div><h3>Export</h3><p>Dateien herunterladen</p>
+</div>
+</div>
+<div id="notice">FOS Office ist bereit.</div>
+</section>
+
+<section id="writer" style="display:none">
+<h2>📝 FOS Writer</h2>
+<input id="docname" value="Mein Dokument" placeholder="Dokumentname">
+<div class="toolbar">
+<button onclick="format('bold')"><b>B</b></button>
+<button onclick="format('italic')"><i>I</i></button>
+<button onclick="format('underline')"><u>U</u></button>
+<button onclick="format('insertUnorderedList')">• Liste</button>
+<button onclick="format('justifyLeft')">Links</button>
+<button onclick="format('justifyCenter')">Zentrieren</button>
+<button onclick="format('justifyRight')">Rechts</button>
+</div>
+<div id="editor" contenteditable="true" style="background:white;color:#111;padding:18px;min-height:350px;border-radius:9px;outline:none">
+<h2>Mein Dokument</h2>
+<p>Beginne hier zu schreiben ...</p>
+</div>
+<div class="toolbar">
+<button class="primary" onclick="saveWriter()">Speichern</button>
+<button onclick="downloadWriter('txt')">TXT Export</button>
+<button onclick="downloadWriter('html')">HTML Export</button>
+<button onclick="downloadWriter('doc')">DOC Export</button>
+</div>
+<p id="writerStatus"></p>
+</section>
+
+<section id="sheets" style="display:none">
+<h2>📊 FOS Sheets</h2>
+<p>Eine einfache Tabelle mit editierbaren Zellen.</p>
+<div id="sheetTable" style="overflow:auto"></div>
+<div class="toolbar">
+<button onclick="addRow()">+ Zeile</button>
+<button onclick="addColumn()">+ Spalte</button>
+<button class="primary" onclick="exportCSV()">CSV herunterladen</button>
+</div>
+</section>
+
+<section id="slides" style="display:none">
+<h2>📽️ FOS Slides</h2>
+<input id="slideTitle" placeholder="Titel deiner Präsentation">
+<textarea id="slideText" placeholder="Inhalt der Präsentation"></textarea>
+<button class="primary" onclick="makeSlide()">Folie erstellen</button>
+<div id="slidePreview" style="background:#263951;padding:30px;border-radius:12px;margin-top:15px;min-height:180px">
+Noch keine Folie erstellt.
+</div>
+<button onclick="downloadSlides()">Präsentation exportieren</button>
+</section>
+
+<section id="files" style="display:none">
+<h2>📁 FOS Files</h2>
+<p>Hier findest du deine in FOS Office gespeicherten Dokumente.</p>
+<div id="fileList"></div>
+</section>
+</main>
+
+<script>
+let current="home";
+let rows=5,cols=4;
+let slides=[];
+
+function showPage(page,button){
+ current=page;
+ document.querySelectorAll("main section").forEach(s=>s.style.display="none");
+ document.getElementById(page).style.display="block";
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ if(button)button.classList.add("active");
+ if(page==="files")renderFiles();
+}
+
+function openApp(page){
+ showPage(page);
+}
+
+function format(command){
+ document.execCommand(command,false,null);
+ document.getElementById("editor").focus();
+}
+
+function download(name,content,type){
+ const blob=new Blob([content],{type});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download=name;a.click();
+ URL.revokeObjectURL(url);
+}
+
+function saveWriter(){
+ const name=document.getElementById("docname").value||"Dokument";
+ const content=document.getElementById("editor").innerHTML;
+ localStorage.setItem("fos_doc_"+name,content);
+ localStorage.setItem("fos_docnames",JSON.stringify(
+  [...new Set([...getDocNames(),name])]
+ ));
+ document.getElementById("writerStatus").textContent="Dokument gespeichert!";
+}
+
+function getDocNames(){
+ try{return JSON.parse(localStorage.getItem("fos_docnames"))||[]}
+ catch{return []}
+}
+
+function downloadWriter(type){
+ const name=(document.getElementById("docname").value||"Dokument");
+ const content=document.getElementById("editor").innerHTML;
+ if(type==="txt"){
+  const temp=document.createElement("div");
+  temp.innerHTML=content;
+  download(name+".txt",temp.innerText,"text/plain");
+ }else if(type==="html"){
+  download(name+".html","<!DOCTYPE html><html><head><meta charset='UTF-8'></head><body>"+content+"</body></html>","text/html");
+ }else{
+  download(name+".doc","<!DOCTYPE html><html><head><meta charset='UTF-8'></head><body>"+content+"</body></html>","application/msword");
+ }
+}
+
+function renderFiles(){
+ const list=document.getElementById("fileList");
+ list.innerHTML="";
+ getDocNames().forEach(name=>{
+  const item=document.createElement("div");
+  item.className="file";
+  const label=document.createElement("span");
+  label.textContent="📝 "+name;
+  const open=document.createElement("button");
+  open.textContent="Öffnen";
+  open.onclick=()=>{
+   document.getElementById("docname").value=name;
+   document.getElementById("editor").innerHTML=localStorage.getItem("fos_doc_"+name)||"";
+   showPage("writer");
+  };
+  item.append(label,open);
+  list.appendChild(item);
+ });
+}
+
+function openImport(){
+ const input=document.createElement("input");
+ input.type="file";
+ input.accept=".txt,.html,.htm,.doc,.csv";
+ input.onchange=async()=>{
+  const file=input.files[0];
+  if(!file)return;
+  const text=await file.text();
+  document.getElementById("docname").value=file.name.replace(/\.[^.]+$/,"");
+  document.getElementById("editor").innerHTML=
+   file.name.endsWith(".html")||file.name.endsWith(".htm")
+   ?text.replace(/<script[\s\S]*?<\/script>/gi,"")
+   :"<p>"+escapeHTML(text).replace(/\n/g,"<br>")+"</p>";
+  showPage("writer");
+ };
+ input.click();
+}
+
+function escapeHTML(text){
+ return text.replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function createTable(){
+ let html="<table style='border-collapse:collapse;width:100%'>";
+ for(let r=0;r<rows;r++){
+  html+="<tr>";
+  for(let c=0;c<cols;c++){
+   html+=`<td style="border:1px solid #65778c;padding:0"><input aria-label="Zeile ${r+1}, Spalte ${c+1}" style="margin:0;border:0;border-radius:0" data-r="${r}" data-c="${c}"></td>`;
+  }
+  html+="</tr>";
+ }
+ html+="</table>";
+ document.getElementById("sheetTable").innerHTML=html;
+}
+
+function addRow(){rows++;createTable()}
+function addColumn(){cols++;createTable()}
+
+function exportCSV(){
+ let output=[];
+ for(let r=0;r<rows;r++){
+  let line=[];
+  for(let c=0;c<cols;c++){
+   const cell=document.querySelector(`[data-r="${r}"][data-c="${c}"]`);
+   line.push('"'+(cell.value||"").replace(/"/g,'""')+'"');
+  }
+  output.push(line.join(","));
+ }
+ download("FOS-Sheets.csv",output.join("\n"),"text/csv");
+}
+
+function makeSlide(){
+ const title=document.getElementById("slideTitle").value;
+ const content=document.getElementById("slideText").value;
+ slides.push({title,content});
+ const preview=document.getElementById("slidePreview");
+ preview.innerHTML="";
+ const h=document.createElement("h1");
+ h.textContent=title||"Ohne Titel";
+ const p=document.createElement("p");
+ p.textContent=content;
+ preview.append(h,p);
+}
+
+function downloadSlides(){
+ const html=slides.map(s=>
+  `<section style="padding:80px;page-break-after:always"><h1>${escapeHTML(s.title)}</h1><p>${escapeHTML(s.content).replace(/\n/g,"<br>")}</p></section>`
+ ).join("");
+ download("FOS-Slides.html","<!DOCTYPE html><html><meta charset='UTF-8'><body>"+html+"</body></html>","text/html");
+}
+
+function exportCurrent(){
+ if(current==="writer")downloadWriter("html");
+ else if(current==="sheets")exportCSV();
+ else if(current==="slides")downloadSlides();
+ else openImport();
+}
+
+createTable();
+</script>
+</body>
+</html>
