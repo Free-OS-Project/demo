@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FOS Open Media</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101722;color:white;font-family:Arial,sans-serif}
+header{background:#192638;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+header h2{margin:0}
+header span{color:#ff4545}
+nav{display:flex;gap:8px;padding:12px;background:#172131;flex-wrap:wrap}
+button{border:0;border-radius:9px;background:#293b52;color:white;padding:12px;cursor:pointer}
+button.primary{background:#e62117}
+button:focus-visible,input:focus-visible{outline:2px solid #64c8ff;outline-offset:2px}
+main{padding:15px;max-width:1100px;margin:auto}
+.search{display:flex;gap:8px;flex-wrap:wrap}
+input,select{flex:1;min-width:0;padding:13px;border-radius:9px;border:1px solid #43566e;background:#1c293a;color:white}
+#player{width:100%;aspect-ratio:16/9;background:#000;border:0;border-radius:12px;margin-top:15px}
+#results{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:18px}
+.video{background:#1c293a;border-radius:12px;overflow:hidden;cursor:pointer}
+.video img{width:100%;aspect-ratio:16/9;object-fit:cover;background:#303a48}
+.video h3{font-size:14px;padding:0 12px}
+.video p{font-size:12px;color:#aab8c8;padding:0 12px 10px}
+#settings{margin-top:15px;background:#192638;padding:15px;border-radius:12px}
+small{color:#aab8c8}
+.provider{background:#1c293a;padding:13px;border-radius:10px;margin:8px 0}
+#loadMore{display:none;margin:18px auto}
+</style>
+</head>
+<body>
+
+<header>
+<h2>FOS <span>▶ Open Media</span></h2>
+<small>OPEN MEDIA PLUG-IN</small>
+</header>
+
+<nav>
+<button onclick="showHome()">⌂ Start</button>
+<button onclick="openYouTube()">▶ YouTube</button>
+<button onclick="openPeerTube()">🌍 PeerTube</button>
+<button onclick="openInternetArchive()">🏛 Archive</button>
+<button onclick="toggleSettings()">⚙ Einstellungen</button>
+<button onclick="fullScreen()">⛶ Vollbild</button>
+</nav>
+
+<main>
+<h2>FOS Open Media</h2>
+<p><small>Ein Medienzentrum für YouTube und freie Video-Plattformen.</small></p>
+
+<div class="search">
+<input id="search" placeholder="Videos suchen..." aria-label="Videos suchen">
+<select id="provider" aria-label="Suchanbieter">
+<option value="youtube">YouTube</option>
+<option value="peertube">PeerTube</option>
+<option value="archive">Internet Archive</option>
+</select>
+<button class="primary" onclick="searchVideos()">Suchen</button>
+</div>
+
+<iframe id="player" title="Video Player"
+src="about:blank"
+allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+allowfullscreen></iframe>
+
+<p id="status"><small>FOS Open Media bereit.</small></p>
+<div id="results"></div>
+<button id="loadMore" onclick="loadMore()">Mehr Ergebnisse laden</button>
+
+<div id="settings" hidden>
+<h3>⚙ API Einstellungen</h3>
+
+<div class="provider">
+<b>YouTube Data API v3</b>
+<p><small>Videosuche und Kanalinformationen. Benötigt einen Google API-Key.</small></p>
+<input id="apiKey" type="password" placeholder="YouTube API-Key">
+<button class="primary" onclick="saveKey()">Speichern</button>
+<button onclick="clearKey()">Löschen</button>
+</div>
+
+<div class="provider">
+<b>PeerTube API v1</b>
+<p><small>Open-Source-Videoplattform. Keine Google-API erforderlich.</small></p>
+<input id="peerTubeServer" value="https://diode.zone" placeholder="PeerTube-Server">
+<button onclick="testPeerTube()">Server prüfen</button>
+</div>
+
+<div class="provider">
+<b>Internet Archive Advanced Search API</b>
+<p><small>Freie und archivierte Medien suchen.</small></p>
+<button onclick="searchArchive()">Archive testen</button>
+</div>
+
+<div class="provider">
+<b>Invidious</b>
+<p><small>Alternative YouTube-Oberflächen. Instanzen und Verfügbarkeit können wechseln.</small></p>
+<input id="invidiousServer" value="https://inv.nadeko.net" placeholder="Invidious-Instanz">
+<button onclick="testInvidious()">Instanz öffnen</button>
+</div>
+
+<p><small>Open-Source-Dienste sind unabhängig. Verfügbarkeit, Suchfunktionen und Einbettung hängen vom jeweiligen Server ab.</small></p>
+</div>
+</main>
+
+<script>
+const player=document.getElementById("player");
+const results=document.getElementById("results");
+const status=document.getElementById("status");
+const apiKeyInput=document.getElementById("apiKey");
+const provider=document.getElementById("provider");
+
+let nextPageToken="";
+let currentQuery="";
+let currentProvider="";
+
+apiKeyInput.value=sessionStorage.getItem("fosYoutubeKey")||"";
+
+function setStatus(message){
+ status.textContent=message;
+}
+
+function saveKey(){
+ const key=apiKeyInput.value.trim();
+ if(!key)return;
+ sessionStorage.setItem("fosYoutubeKey",key);
+ setStatus("YouTube API-Key gespeichert.");
+}
+
+function clearKey(){
+ sessionStorage.removeItem("fosYoutubeKey");
+ apiKeyInput.value="";
+ setStatus("API-Key gelöscht.");
+}
+
+function toggleSettings(){
+ const s=document.getElementById("settings");
+ s.hidden=!s.hidden;
+}
+
+function showHome(){
+ player.src="about:blank";
+ results.innerHTML="";
+ document.getElementById("search").value="";
+ document.getElementById("loadMore").style.display="none";
+ setStatus("Willkommen bei FOS Open Media.");
+}
+
+function openYouTube(){
+ window.open("https://www.youtube.com/","_blank","noopener");
+}
+
+function openPeerTube(){
+ window.open("https://joinpeertube.org/","_blank","noopener");
+}
+
+function openInternetArchive(){
+ window.open("https://archive.org/details/movies","_blank","noopener");
+}
+
+function fullScreen(){
+ if(player.requestFullscreen){
+  player.requestFullscreen();
+ }
+}
+
+function playVideo(id){
+ if(!/^[a-zA-Z0-9_-]{11}$/.test(id))return;
+ player.src="https://www.youtube-nocookie.com/embed/"+id;
+ player.scrollIntoView({behavior:"smooth",block:"center"});
+ setStatus("YouTube-Video geladen.");
+}
+
+function safeURL(value){
+ try{
+  const url=new URL(value);
+  return url.protocol==="https:"?url.href.replace(/\/$/,""):null;
+ }catch{
+  return null;
+ }
+}
+
+function makeCard(title,description,image,onClick){
+ const card=document.createElement("div");
+ card.className="video";
+
+ if(image){
+  const img=document.createElement("img");
+  img.src=image;
+  img.alt="Video-Vorschaubild";
+  img.loading="lazy";
+  card.appendChild(img);
+ }
+
+ const h=document.createElement("h3");
+ h.textContent=title||"Unbekanntes Video";
+
+ const p=document.createElement("p");
+ p.textContent=description||"";
+
+ card.append(h,p);
+ card.onclick=onClick;
+ results.appendChild(card);
+}
+
+async function searchVideos(){
+ const query=document.getElementById("search").value.trim();
+ if(!query)return;
+
+ currentQuery=query;
+ currentProvider=provider.value;
+ nextPageToken="";
+ results.innerHTML="";
+ document.getElementById("loadMore").style.display="none";
+
+ if(currentProvider==="youtube"){
+  await searchYouTube(query,false);
+ }else if(currentProvider==="peertube"){
+  await searchPeerTube(query);
+ }else if(currentProvider==="archive"){
+  await searchArchive(query);
+ }
+}
+
+async function searchYouTube(query,more){
+ const key=sessionStorage.getItem("fosYoutubeKey");
+
+ if(!key){
+  setStatus("YouTube benötigt einen API-Key. YouTube-Suche wird geöffnet.");
+  window.open("https://www.youtube.com/results?search_query="+encodeURIComponent(query),"_blank","noopener");
+  return;
+ }
+
+ setStatus("YouTube-Suche läuft...");
+
+ try{
+  const params=new URLSearchParams({
+   part:"snippet",
+   type:"video",
+   maxResults:"12",
+   q:query,
+   key:key
+  });
+
+  if(more&&nextPageToken){
+   params.set("pageToken",nextPageToken);
+  }
+
+  const response=await fetch("https://www.googleapis.com/youtube/v3/search?"+params);
+  const data=await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error?.message||"API-Fehler");
+  }
+
+  nextPageToken=data.nextPageToken||"";
+
+  (data.items||[]).forEach(item=>{
+   const snippet=item.snippet||{};
+   makeCard(
+    snippet.title,
+    snippet.channelTitle,
+    snippet.thumbnails?.medium?.url,
+    ()=>playVideo(item.id?.videoId)
+   );
+  });
+
+  document.getElementById("loadMore").style.display=nextPageToken?"block":"none";
+  setStatus((data.items||[]).length+" YouTube-Videos gefunden.");
+
+ }catch(error){
+  setStatus("YouTube-Fehler: "+error.message);
+ }
+}
+
+async function searchPeerTube(query){
+ const server=safeURL(document.getElementById("peerTubeServer").value);
+ if(!server){
+  setStatus("Ungültiger PeerTube-Server.");
+  return;
+ }
+
+ setStatus("PeerTube-Suche läuft...");
+
+ try{
+  const url=server+"/api/v1/search/videos?"+new URLSearchParams({
+   search:query,
+   count:"20",
+   sort:"-publishedAt"
+  });
+
+  const response=await fetch(url);
+  if(!response.ok){
+   throw new Error("Server nicht erreichbar.");
+  }
+
+  const data=await response.json();
+  const videos=data.data||[];
+
+  videos.forEach(video=>{
+   let thumbnail="";
+   let embed="";
+
+   try{
+    if(video.thumbnailPath){
+     thumbnail=new URL(video.thumbnailPath,server).href;
+    }
+    if(video.embedPath){
+     embed=new URL(video.embedPath,server).href;
+    }
+   }catch(error){
+    console.warn("Ungültiger PeerTube-Link:",error);
+   }
+
+   makeCard(
+    video.name,
+    video.account?.displayName||video.channel?.displayName||"PeerTube",
+    safeURL(thumbnail)||"",
+    ()=>{
+     if(!safeURL(embed)){
+      setStatus("Ungültige Video-Adresse.");
+      return;
+     }
+     player.src=embed;
+     player.scrollIntoView({behavior:"smooth",block:"center"});
+     setStatus("PeerTube-Video geladen.");
+    }
+   );
+  });
+
+  setStatus(videos.length+" PeerTube-Videos gefunden.");
+
+ }catch(error){
+  setStatus("PeerTube-Fehler: "+error.message);
+ }
+}
+
+async function searchArchive(query){
+ const searchTerm=query||"animation";
+ setStatus("Internet Archive durchsucht...");
+
+ try{
+  const params=new URLSearchParams();
+  params.set("q",'mediatype:movies AND "'+searchTerm.replace(/["\\]/g,"")+'"');
+  params.set("fl[]","identifier,title,description");
+  params.set("rows","20");
+  params.set("output","json");
+
+  const response=await fetch(
+   "https://archive.org/advancedsearch.php?"+params.toString()
+  );
+
+  if(!response.ok){
+   throw new Error("Archive nicht erreichbar.");
+  }
+
+  const data=await response.json();
+  const docs=data.response?.docs||[];
+
+  docs.forEach(item=>{
+   const id=item.identifier;
+   if(!id)return;
+
+   const thumbnail="https://archive.org/services/img/"+encodeURIComponent(id);
+
+   makeCard(
+    item.title,
+    typeof item.description==="string"?item.description.slice(0,140):"Internet Archive",
+    thumbnail,
+    ()=>{
+     player.src="https://archive.org/embed/"+encodeURIComponent(id);
+     player.scrollIntoView({behavior:"smooth",block:"center"});
+     setStatus("Archivmedium geladen.");
+    }
+   );
+  });
+
+  setStatus(docs.length+" Archivmedien gefunden.");
+
+ }catch(error){
+  setStatus("Archive-Fehler: "+error.message);
+ }
+}
+
+function loadMore(){
+ if(currentProvider==="youtube"&&nextPageToken){
+  searchYouTube(currentQuery,true);
+ }
+}
+
+async function testPeerTube(){
+ const server=safeURL(document.getElementById("peerTubeServer").value);
+ if(!server){
+  setStatus("Ungültige Adresse.");
+  return;
+ }
+
+ try{
+  const response=await fetch(server+"/api/v1/config");
+  if(!response.ok){
+   throw new Error("Server antwortet nicht.");
+  }
+
+  const data=await response.json();
+  setStatus("PeerTube erreichbar: "+(data.instance?.name||server));
+
+ }catch(error){
+  setStatus("PeerTube-Test fehlgeschlagen: "+error.message);
+ }
+}
+
+function testInvidious(){
+ const server=safeURL(document.getElementById("invidiousServer").value);
+ if(server){
+  window.open(server,"_blank","noopener");
+ }else{
+  setStatus("Ungültige Invidious-Adresse.");
+ }
+}
+
+document.getElementById("search").addEventListener("keydown",e=>{
+ if(e.key==="Enter"){
+  searchVideos();
+ }
+});
+</script>
+</body>
+</html>
