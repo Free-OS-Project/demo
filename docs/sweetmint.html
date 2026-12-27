@@ -1,0 +1,254 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b18">
+<title>FOS Sweet Mint 0.1</title>
+<style>
+:root{--bg:#101b18;--panel:#192823;--panel2:#22352e;--mint:#83efbd;--text:#effff6;--muted:#a3b9ad;--line:#355047;--shadow:0 18px 55px #0008}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui;overflow:hidden}
+button,input,textarea,select{font:inherit}
+button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:11px;padding:9px 13px;cursor:pointer}
+button:hover{border-color:var(--mint)}
+input,textarea,select{background:#101b18;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px;width:100%}
+textarea{min-height:130px}
+#boot,#login{position:fixed;inset:0;display:grid;place-items:center;background:#101b18;z-index:20}
+#login{display:none;background:radial-gradient(circle at 50% 30%,#29483a,#101b18 70%)}
+.box{width:min(380px,90vw);padding:26px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:22px}
+.logo{font-size:52px;font-weight:900;letter-spacing:-4px;color:var(--mint)}
+.bootbar{height:5px;background:#30463d;border-radius:9px;overflow:hidden;margin-top:22px}
+.bootbar i{display:block;height:100%;background:var(--mint);animation:load 1.4s forwards}
+@keyframes load{to{width:100%}}
+#desktop{display:none;position:fixed;inset:0;background:radial-gradient(ellipse at 70% 20%,#284b3c,#15251f 55%,#101b18);overflow:hidden}
+#topbar{height:43px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#101b18bb;font-size:13px}
+#topbar strong{color:var(--mint)}
+#workspace{height:calc(100% - 112px);padding:20px;overflow:auto}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,85px);gap:14px;width:min(550px,100%)}
+.dicon{background:transparent;border-color:transparent;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:80px}
+.dicon span{font-size:28px}
+.dicon small{font-size:12px}
+#dock{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:8px;background:#172820dd;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);max-width:96vw;overflow:auto}
+#dock button{font-size:21px;padding:8px 11px}
+#startmenu,#control{display:none;position:absolute;z-index:8;background:#192823f5;border:1px solid var(--line);border-radius:17px;padding:15px;box-shadow:var(--shadow)}
+#startmenu{bottom:76px;left:12px;width:min(350px,95vw)}
+#control{top:50px;right:12px;width:min(300px,90vw)}
+.appgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.appgrid button{min-height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.appgrid b{font-size:23px}
+#windowlayer{position:absolute;inset:43px 0 62px;pointer-events:none}
+.win{position:absolute;pointer-events:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(650px,94vw);height:min(480px,76vh);background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+.win.max{width:calc(100vw - 18px);height:calc(100vh - 120px)}
+.winhead{height:43px;flex-shrink:0;background:#22352e;display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 14px;cursor:grab}
+.winbuttons{display:flex;gap:5px}
+.winbuttons button{padding:4px 9px}
+.winbody{padding:15px;overflow:auto;flex:1}
+.muted{color:var(--muted);font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.stack{display:grid;gap:10px}
+.tile{padding:13px;background:var(--panel2);border:1px solid var(--line);border-radius:13px}
+.listitem{padding:10px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+h2{font-size:19px;margin:0 0 12px}
+h3{font-size:15px}
+p{line-height:1.5}
+.editor{height:210px!important;font:13px monospace}
+#toast{display:none;position:absolute;right:12px;top:52px;z-index:30;background:#243c31;border:1px solid var(--mint);border-radius:12px;padding:12px}
+@media(max-width:600px){#workspace{padding:13px}.win{height:73vh}#dock{gap:3px}}
+</style>
+</head>
+<body>
+<div id="boot"><div class="box"><div class="logo">FOS</div><div>Sweet Mint</div><p class="muted">One Code. One System.</p><div class="bootbar"><i></i></div></div></div>
+
+<div id="login">
+ <div class="box">
+  <div class="logo">FOS</div>
+  <h2 id="welcome"></h2>
+  <p class="muted" id="logininfo"></p>
+  <label id="userlabel" for="username"></label>
+  <input id="username" maxlength="24" value="User">
+  <label for="loginlang" id="langlabel" style="display:block;margin-top:12px"></label>
+  <select id="loginlang" onchange="setLanguage(this.value)">
+   <option value="de">Deutsch</option><option value="en">English</option>
+   <option value="fr">Français</option><option value="es">Español</option>
+  </select>
+  <button id="startbutton" style="width:100%;margin-top:14px" onclick="enterSystem()"></button>
+ </div>
+</div>
+
+<div id="desktop">
+ <div id="topbar">
+  <div><strong>FOS</strong> <span class="muted">Sweet Mint</span></div>
+  <div class="row"><span id="topuser"></span><span id="clock"></span><button onclick="toggleControl()">⚙</button></div>
+ </div>
+ <div id="workspace"><div class="icons" id="desktopicons"></div></div>
+ <div id="windowlayer"></div>
+ <div id="startmenu">
+  <div class="row" style="justify-content:space-between"><strong style="color:var(--mint)">FOS Sweet Mint</strong><span id="startuser" class="muted"></span></div>
+  <input id="appsearch" oninput="renderApps(this.value)">
+  <div class="appgrid" id="appgrid"></div>
+  <div class="row" style="margin-top:12px"><button onclick="openApp('settings')" id="quicksettings"></button><button onclick="lockScreen()" id="lockbutton"></button></div>
+ </div>
+ <div id="control">
+  <div class="row" style="justify-content:space-between"><b id="quicktitle"></b><button onclick="toggleControl()">✕</button></div>
+  <div class="tile" style="margin-top:12px"><div class="muted" id="themeLabel"></div><button onclick="setTheme('mint')">Mint</button><button onclick="setTheme('dark')">Dark</button></div>
+  <div class="tile" style="margin-top:9px"><button onclick="openApp('monitor')" id="monitorbutton"></button><button onclick="openApp('settings')" id="settingsbutton"></button></div>
+ </div>
+ <div id="toast"></div>
+ <div id="dock">
+  <button onclick="toggleStart()">⊞</button>
+  <button onclick="openApp('files')">📁</button>
+  <button onclick="openApp('notes')">📝</button>
+  <button onclick="openApp('code')">💻</button>
+  <button onclick="openApp('terminal')">⌘</button>
+  <button onclick="openApp('settings')">⚙️</button>
+ </div>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const STORE="fos_sweet_mint_public_01";
+const translations={
+de:{
+welcome:"Willkommen bei FOS",logininfo:"Dein persönlicher Sweet-Mint-Desktop.",user:"Profilname",language:"Sprache",start:"FOS starten →",
+search:"Apps suchen…",settings:"Einstellungen",lock:"Sperren",quick:"Schnelleinstellungen",theme:"Darstellung",monitor:"Systemmonitor",
+apps:{files:"Dateien",notes:"Notizen",calculator:"Rechner",calendar:"Kalender",code:"Code Studio",terminal:"Terminal",monitor:"Systemmonitor",settings:"Einstellungen",help:"Hilfe",gallery:"Bildbetrachter",games:"Game Center",about:"Über FOS"},
+ready:"FOS Sweet Mint ist bereit 🌱",saved:"Gespeichert ✓",clear:"Leeren",notehint:"Deine Gedanken…",autonote:"Automatisch lokal gespeichert.",
+fileinfo:"Importierte Dateien werden in diesem Browserprofil gespeichert.",import:"Dateien importieren",exportlist:"Dateiliste exportieren",emptyfiles:"Noch keine importierten Dateien.",remove:"Entfernen",
+codeinfo:"HTML/CSS/JS-Vorschau in einem isolierten Fenster.",run:"▶ Vorschau",exporthtml:"HTML exportieren",
+terminalinfo:"FOS-Terminal mit eingebauten Befehlen. Keine echte Betriebssystem-Shell.",termhint:"Befehl eingeben…",
+backup:"Backup herunterladen",restore:"Backup importieren",reset:"FOS-Daten zurücksetzen",profile:"Profil",save:"Speichern",localdata:"Lokale Daten",
+aboutTitle:"Free Operating System",sweet:"Sweet bedeutet: freundlich, einfach und angenehm zu benutzen.",mint:"Mint bedeutet Minze und steht für Frische, die mintgrüne Farbe und einen neuen Anfang.",idea:"Unsere kreative Projektbedeutung: Sweet = pur und einfach. Mint = noch offen für Entwicklung. FOS wächst mit seiner Community.",
+release:"Erste öffentliche Version",version:"FOS Sweet Mint 0.1 – Public Preview",releaseinfo:"Eine frühe öffentliche Vorschau zum Ausprobieren, Verändern und Weiterentwickeln.",
+browser:"FOS läuft momentan im Browser. Es ersetzt noch kein echtes Betriebssystem und kann nicht direkt die gesamte Hardware steuern.",
+helpinfo:"Apps öffnest du über Startmenü, Desktop oder Dock. Fenster kannst du verschieben, minimieren und maximieren. Deine Daten bleiben lokal im Browser. Erstelle regelmäßig ein Backup.",
+guess:"Dein Tipp",check:"Prüfen",newgame:"Neue Runde",reaction:"Reaktionstest",startgame:"Start",imageinfo:"Öffne ein Bild von deinem Gerät.",
+monitorinfo:"Browserwerte – keine Messung der gesamten Hardware.",platform:"Plattform",screen:"Bildschirm",storage:"Browser-Speicher",online:"Online-Status",
+name:"FOS Sweet Mint",unknown:"Unbekannter Befehl. Tippe help.",notfound:"App nicht gefunden.",correct:"Richtig! 🎉",small:"Zu klein!",big:"Zu groß!",
+date:"Datum",time:"Uhrzeit",appscommand:"Befehle",themechanged:"Theme geändert.",confirmreset:"Alle lokalen FOS-Daten löschen?",resetdone:"Daten zurückgesetzt. Bitte FOS neu laden.",backupok:"Backup importiert. Bitte FOS neu laden.",backuperror:"Backup konnte nicht gelesen werden."
+},
+en:{
+welcome:"Welcome to FOS",logininfo:"Your personal Sweet Mint desktop.",user:"Profile name",language:"Language",start:"Start FOS →",
+search:"Search apps…",settings:"Settings",lock:"Lock",quick:"Quick settings",theme:"Appearance",monitor:"System monitor",
+apps:{files:"Files",notes:"Notes",calculator:"Calculator",calendar:"Calendar",code:"Code Studio",terminal:"Terminal",monitor:"System Monitor",settings:"Settings",help:"Help",gallery:"Image Viewer",games:"Game Center",about:"About FOS"},
+ready:"FOS Sweet Mint is ready 🌱",saved:"Saved ✓",clear:"Clear",notehint:"Your thoughts…",autonote:"Automatically saved locally.",
+fileinfo:"Imported files are stored in this browser profile.",import:"Import files",exportlist:"Export file list",emptyfiles:"No imported files yet.",remove:"Remove",
+codeinfo:"HTML/CSS/JS preview in an isolated window.",run:"▶ Preview",exporthtml:"Export HTML",
+terminalinfo:"FOS terminal with built-in commands. Not a real operating system shell.",termhint:"Enter command…",
+backup:"Download backup",restore:"Import backup",reset:"Reset FOS data",profile:"Profile",save:"Save",localdata:"Local data",
+aboutTitle:"Free Operating System",sweet:"Sweet means friendly, simple and pleasant to use.",mint:"Mint means mint herb. It represents freshness, the mint-green color and a new beginning.",idea:"Our creative project meaning: Sweet = pure and simple. Mint = still open for development. FOS grows with its community.",
+release:"First public version",version:"FOS Sweet Mint 0.1 – Public Preview",releaseinfo:"An early public preview to try, modify and develop.",
+browser:"FOS currently runs in a browser. It does not replace a real operating system or directly control all hardware.",
+helpinfo:"Open apps from the Start menu, desktop or dock. Move, minimize and maximize windows. Your data stays in this browser. Create backups regularly.",
+guess:"Your guess",check:"Check",newgame:"New round",reaction:"Reaction test",startgame:"Start",imageinfo:"Open an image from your device.",
+monitorinfo:"Browser information – not a full hardware measurement.",platform:"Platform",screen:"Screen",storage:"Browser storage",online:"Online status",
+name:"FOS Sweet Mint",unknown:"Unknown command. Type help.",notfound:"App not found.",correct:"Correct! 🎉",small:"Too low!",big:"Too high!",
+date:"Date",time:"Time",appscommand:"Commands",themechanged:"Theme changed.",confirmreset:"Delete all local FOS data?",resetdone:"Data reset. Please reload FOS.",backupok:"Backup imported. Please reload FOS.",backuperror:"Could not read backup."
+},
+fr:{
+welcome:"Bienvenue dans FOS",logininfo:"Ton bureau personnel Sweet Mint.",user:"Nom du profil",language:"Langue",start:"Démarrer FOS →",
+search:"Rechercher des applications…",settings:"Paramètres",lock:"Verrouiller",quick:"Réglages rapides",theme:"Apparence",monitor:"Moniteur système",
+apps:{files:"Fichiers",notes:"Notes",calculator:"Calculatrice",calendar:"Calendrier",code:"Studio de code",terminal:"Terminal",monitor:"Moniteur système",settings:"Paramètres",help:"Aide",gallery:"Visionneuse",games:"Centre de jeux",about:"À propos de FOS"},
+ready:"FOS Sweet Mint est prêt 🌱",saved:"Enregistré ✓",clear:"Effacer",notehint:"Tes pensées…",autonote:"Enregistrement local automatique.",
+fileinfo:"Les fichiers importés sont enregistrés dans ce navigateur.",import:"Importer des fichiers",exportlist:"Exporter la liste",emptyfiles:"Aucun fichier importé.",remove:"Supprimer",
+codeinfo:"Aperçu HTML/CSS/JS dans une fenêtre isolée.",run:"▶ Aperçu",exporthtml:"Exporter HTML",
+terminalinfo:"Terminal FOS avec commandes intégrées. Ce n'est pas un vrai terminal système.",termhint:"Saisir une commande…",
+backup:"Télécharger la sauvegarde",restore:"Importer une sauvegarde",reset:"Réinitialiser les données",profile:"Profil",save:"Enregistrer",localdata:"Données locales",
+aboutTitle:"Free Operating System",sweet:"Sweet signifie doux, convivial, simple et agréable à utiliser.",mint:"Mint signifie menthe. Le mot évoque la fraîcheur, la couleur vert menthe et un nouveau départ.",idea:"Notre sens créatif : Sweet = pur et simple. Mint = encore ouvert au développement. FOS grandit avec sa communauté.",
+release:"Première version publique",version:"FOS Sweet Mint 0.1 – Public Preview",releaseinfo:"Une première version publique à essayer, modifier et développer.",
+browser:"FOS fonctionne actuellement dans le navigateur. Il ne remplace pas encore un vrai système d'exploitation.",
+helpinfo:"Ouvre les applications depuis le menu, le bureau ou le dock. Déplace, réduis et agrandis les fenêtres. Tes données restent dans ce navigateur. Fais des sauvegardes.",
+guess:"Ton choix",check:"Vérifier",newgame:"Nouvelle partie",reaction:"Test de réaction",startgame:"Démarrer",imageinfo:"Ouvre une image de ton appareil.",
+monitorinfo:"Informations du navigateur, pas une mesure complète du matériel.",platform:"Plateforme",screen:"Écran",storage:"Stockage navigateur",online:"État en ligne",
+name:"FOS Sweet Mint",unknown:"Commande inconnue. Tape help.",notfound:"Application introuvable.",correct:"Correct ! 🎉",small:"Trop petit !",big:"Trop grand !",
+date:"Date",time:"Heure",appscommand:"Commandes",themechanged:"Thème modifié.",confirmreset:"Supprimer toutes les données FOS locales ?",resetdone:"Données réinitialisées. Recharge FOS.",backupok:"Sauvegarde importée. Recharge FOS.",backuperror:"Impossible de lire la sauvegarde."
+},
+es:{
+welcome:"Bienvenido a FOS",logininfo:"Tu escritorio personal Sweet Mint.",user:"Nombre del perfil",language:"Idioma",start:"Iniciar FOS →",
+search:"Buscar aplicaciones…",settings:"Configuración",lock:"Bloquear",quick:"Ajustes rápidos",theme:"Apariencia",monitor:"Monitor del sistema",
+apps:{files:"Archivos",notes:"Notas",calculator:"Calculadora",calendar:"Calendario",code:"Estudio de código",terminal:"Terminal",monitor:"Monitor del sistema",settings:"Configuración",help:"Ayuda",gallery:"Visor de imágenes",games:"Centro de juegos",about:"Acerca de FOS"},
+ready:"FOS Sweet Mint está listo 🌱",saved:"Guardado ✓",clear:"Borrar",notehint:"Tus pensamientos…",autonote:"Guardado local automático.",
+fileinfo:"Los archivos importados se guardan en este navegador.",import:"Importar archivos",exportlist:"Exportar lista",emptyfiles:"Todavía no hay archivos.",remove:"Eliminar",
+codeinfo:"Vista previa HTML/CSS/JS en una ventana aislada.",run:"▶ Vista previa",exporthtml:"Exportar HTML",
+terminalinfo:"Terminal FOS con comandos integrados. No es una terminal real del sistema.",termhint:"Escribe un comando…",
+backup:"Descargar copia",restore:"Importar copia",reset:"Restablecer datos FOS",profile:"Perfil",save:"Guardar",localdata:"Datos locales",
+aboutTitle:"Free Operating System",sweet:"Sweet significa dulce, amable, sencillo y agradable de usar.",mint:"Mint significa menta. Representa frescura, el color verde menta y un nuevo comienzo.",idea:"Nuestro significado creativo: Sweet = puro y sencillo. Mint = todavía abierto al desarrollo. FOS crece con su comunidad.",
+release:"Primera versión pública",version:"FOS Sweet Mint 0.1 – Public Preview",releaseinfo:"Una primera versión pública para probar, modificar y desarrollar.",
+browser:"FOS funciona actualmente en el navegador. Todavía no sustituye a un sistema operativo real.",
+helpinfo:"Abre aplicaciones desde el menú, el escritorio o el dock. Mueve, minimiza y maximiza ventanas. Tus datos permanecen en este navegador. Haz copias de seguridad.",
+guess:"Tu intento",check:"Comprobar",newgame:"Nueva ronda",reaction:"Prueba de reacción",startgame:"Iniciar",imageinfo:"Abre una imagen de tu dispositivo.",
+monitorinfo:"Información del navegador, no una medición completa del hardware.",platform:"Plataforma",screen:"Pantalla",storage:"Almacenamiento del navegador",online:"Estado en línea",
+date:"Fecha",time:"Hora",appscommand:"Comandos",themechanged:"Tema cambiado.",unknown:"Comando desconocido. Escribe help.",notfound:"Aplicación no encontrada.",correct:"¡Correcto! 🎉",small:"¡Demasiado bajo!",big:"¡Demasiado alto!",
+confirmreset:"¿Eliminar todos los datos locales de FOS?",resetdone:"Datos restablecidos. Recarga FOS.",backupok:"Copia importada. Recarga FOS.",backuperror:"No se pudo leer la copia."
+}};
+const defaults={user:"User",theme:"mint",language:"de",notes:"",files:[]};
+function load(){try{return JSON.parse(localStorage.getItem(STORE))||{}}catch{return {}}}
+let state={...defaults,...load()},z=10;
+const apps=[["files","📁"],["notes","📝"],["calculator","🧮"],["calendar","📅"],["code","💻"],["terminal","⌘"],["monitor","📊"],["settings","⚙️"],["help","❔"],["gallery","🖼️"],["games","🎮"],["about","🌱"]];
+const t=key=>translations[state.language]?.[key]||translations.en[key]||key;
+const appName=id=>translations[state.language].apps[id]||id;
+function save(){localStorage.setItem(STORE,JSON.stringify(state))}
+function setLanguage(lang){if(!translations[lang])return;state.language=lang;save();document.documentElement.lang=lang;renderText();renderDesktop();document.querySelectorAll(".win").forEach(w=>{const id=w.dataset.app;w.remove();openApp(id)});}
+function renderText(){
+ $("welcome").textContent=t("welcome");$("logininfo").textContent=t("logininfo");$("userlabel").textContent=t("user");$("langlabel").textContent=t("language");$("startbutton").textContent=t("start");
+ $("loginlang").value=state.language;$("appsearch").placeholder=t("search");
+ $("quicksettings").textContent=t("settings");$("lockbutton").textContent=t("lock");$("quicktitle").textContent=t("quick");$("themeLabel").textContent=t("theme");
+ $("monitorbutton").textContent=t("monitor");$("settingsbutton").textContent=t("settings");
+}
+function boot(){setTimeout(()=>{$("boot").style.display="none";$("login").style.display="grid";$("username").value=state.user;renderText();renderDesktop();applyTheme()},1400)}
+function enterSystem(){state.user=$("username").value.trim()||"User";save();$("login").style.display="none";$("desktop").style.display="block";$("topuser").textContent=state.user;$("startuser").textContent=state.user;clock();setInterval(clock,1000);toast(t("ready"))}
+function lockScreen(){$("desktop").style.display="none";$("login").style.display="grid"}
+function clock(){let d=new Date();$("clock").textContent=d.toLocaleDateString(state.language,{day:"2-digit",month:"2-digit"})+" · "+d.toLocaleTimeString(state.language,{hour:"2-digit",minute:"2-digit"})}
+function toast(msg){$("toast").textContent=msg;$("toast").style.display="block";clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").style.display="none",2300)}
+function renderDesktop(){$("desktopicons").innerHTML=apps.map(a=>`<button class="dicon" onclick="openApp('${a[0]}')"><span>${a[1]}</span><small>${appName(a[0])}</small></button>`).join("");renderApps("")}
+function renderApps(q){$("appgrid").innerHTML=apps.filter(a=>appName(a[0]).toLowerCase().includes(q.toLowerCase())).map(a=>`<button onclick="openApp('${a[0]}');toggleStart(false)"><b>${a[1]}</b><small>${appName(a[0])}</small></button>`).join("")}
+function toggleStart(force){let e=$("startmenu");e.style.display=force===false?"none":e.style.display==="block"?"none":"block"}
+function toggleControl(){$("control").style.display=$("control").style.display==="block"?"none":"block"}
+function setTheme(theme){state.theme=theme;save();applyTheme();toast(t("themechanged"))}
+function applyTheme(){let dark=state.theme==="dark";document.documentElement.style.setProperty("--bg",dark?"#101114":"#101b18");document.documentElement.style.setProperty("--panel",dark?"#1c2024":"#192823");document.documentElement.style.setProperty("--panel2",dark?"#292f34":"#22352e")}
+function openApp(id){
+ let app=apps.find(a=>a[0]===id);if(!app)return;
+ let old=document.querySelector(`[data-app="${id}"]`);if(old){old.style.display="flex";old.style.zIndex=++z;return}
+ let w=document.createElement("section");w.className="win";w.dataset.app=id;w.style.zIndex=++z;
+ w.innerHTML=`<div class="winhead"><b>${app[1]} ${appName(id)}</b><div class="winbuttons"><button data-min>—</button><button data-max>□</button><button data-close>✕</button></div></div><div class="winbody">${content(id)}</div>`;
+ $("windowlayer").appendChild(w);w.querySelector("[data-close]").onclick=()=>w.remove();w.querySelector("[data-min]").onclick=()=>w.style.display="none";w.querySelector("[data-max]").onclick=()=>w.classList.toggle("max");w.addEventListener("pointerdown",()=>w.style.zIndex=++z);drag(w);
+ if(id==="notes")bindNotes(w);if(id==="files")bindFiles(w);if(id==="settings")bindSettings(w);if(id==="code")bindCode(w);if(id==="terminal")bindTerminal(w);if(id==="calculator")bindCalc(w);if(id==="calendar")bindCalendar(w);if(id==="games")bindGames(w);if(id==="gallery")bindGallery(w);if(id==="monitor")bindMonitor(w);
+}
+function content(id){
+ switch(id){
+ case "notes":return `<h2>${appName(id)}</h2><p class="muted">${t("autonote")}</p><textarea id="notesarea"></textarea><button id="notesclear">${t("clear")}</button>`;
+ case "files":return `<h2>${appName(id)}</h2><p class="muted">${t("fileinfo")}</p><button id="filepick">${t("import")}</button><button id="fileexport">${t("exportlist")}</button><input id="fileinput" type="file" multiple hidden><div id="filelist" class="tile" style="margin-top:12px"></div>`;
+ case "calculator":return `<h2>${appName(id)}</h2><input id="calcdisplay" readonly value="0"><div class="appgrid" id="calcbuttons"></div>`;
+ case "calendar":return `<h2>${appName(id)}</h2><div id="calendarview"></div>`;
+ case "code":return `<h2>${appName(id)}</h2><p class="muted">${t("codeinfo")}</p><textarea class="editor" id="codeinput" spellcheck="false"><!doctype html><html><body style="font-family:system-ui;background:#172820;color:#b5ffda;padding:25px"><h1>Hello FOS!</h1><p>My first project.</p><button onclick="document.querySelector('p').textContent='It works!'">Test</button></body></html></textarea><div class="row" style="margin:9px 0"><button id="coderun">${t("run")}</button><button id="codeexport">${t("exporthtml")}</button></div><iframe id="codepreview" sandbox="allow-scripts" title="Code preview" style="width:100%;height:160px;background:white;border-radius:10px"></iframe>`;
+ case "terminal":return `<h2>${appName(id)}</h2><p class="muted">${t("terminalinfo")}</p><div id="termout" class="tile" style="height:210px;overflow:auto;font:13px monospace">FOS Sweet Mint 0.1<br>Type help.</div><input id="terminput" placeholder="${t("termhint")}" style="margin-top:9px">`;
+ case "settings":return `<h2>${appName(id)}</h2><div class="stack"><div class="tile"><h3>${t("profile")}</h3><input id="settinguser" maxlength="24"><button id="usersave">${t("save")}</button></div><div class="tile"><h3>${t("language")}</h3><select id="settinglang"><option value="de">Deutsch</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option></select></div><div class="tile"><h3>${t("theme")}</h3><button onclick="setTheme('mint')">Mint</button><button onclick="setTheme('dark')">Dark</button></div><div class="tile"><h3>${t("backup")}</h3><button id="backup">${t("backup")}</button><button id="restore">${t("restore")}</button><input type="file" id="restorefile" accept=".json" hidden></div><div class="tile"><h3>${t("localdata")}</h3><button id="resetdata">${t("reset")}</button></div></div>`;
+ case "help":return `<h2>${appName(id)}</h2><div class="tile">${t("helpinfo")}</div>`;
+ case "about":return `<div style="text-align:center;padding:10px"><div class="logo">FOS</div><h2>Sweet Mint</h2><p><b>${t("aboutTitle")}</b></p><div class="tile"><p>${t("sweet")}</p><p>${t("mint")}</p><p>${t("idea")}</p></div><h3>${t("release")}</h3><div class="tile"><b>${t("version")}</b><p>${t("releaseinfo")}</p></div><p class="muted">${t("browser")}</p></div>`;
+ case "monitor":return `<h2>${appName(id)}</h2><div class="stack"><div class="tile">${t("platform")}: <b id="platforminfo"></b></div><div class="tile">${t("screen")}: <b id="screeninfo"></b></div><div class="tile">${t("storage")}: <b id="storageinfo"></b></div><div class="tile">${t("online")}: <b id="onlineinfo"></b></div><p class="muted">${t("monitorinfo")}</p></div>`;
+ case "games":return `<h2>${appName(id)}</h2><div class="tile"><h3>🎯 ${t("newgame")}</h3><button id="newgame">${t("newgame")}</button><div id="gamearea"></div></div>`;
+ case "gallery":return `<h2>${appName(id)}</h2><p>${t("imageinfo")}</p><input type="file" id="imagefile" accept="image/*"><div id="imageview"></div>`;
+ default:return `<h2>${appName(id)}</h2>`;
+ }
+}
+function drag(w){let h=w.querySelector(".winhead"),s=null;h.addEventListener("pointerdown",e=>{if(e.target.closest("button")||w.classList.contains("max"))return;s={x:e.clientX,y:e.clientY,l:w.offsetLeft,t:w.offsetTop};h.setPointerCapture(e.pointerId)});h.addEventListener("pointermove",e=>{if(!s)return;w.style.left=s.l+e.clientX-s.x+w.offsetWidth/2+"px";w.style.top=s.t+e.clientY-s.y+w.offsetHeight/2+"px"});h.addEventListener("pointerup",()=>s=null)}
+function bindNotes(w){let a=w.querySelector("#notesarea");a.value=state.notes||"";a.oninput=()=>{state.notes=a.value;save()};w.querySelector("#notesclear").onclick=()=>{if(confirm(t("clear")+"?")){a.value="";state.notes="";save()}}}
+function bindFiles(w){let input=w.querySelector("#fileinput"),list=w.querySelector("#filelist");function render(){list.innerHTML=state.files.length?state.files.map((f,i)=>`<div class="listitem">${esc(f.name)} <button data-remove="${i}">${t("remove")}</button></div>`).join(""):t("emptyfiles");list.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{state.files.splice(+b.dataset.remove,1);save();render()})}w.querySelector("#filepick").onclick=()=>input.click();input.onchange=async()=>{for(let f of input.files){if(f.size>1000000){toast(f.name+" too large");continue}state.files.push({name:f.name,data:await dataURL(f),size:f.size})}save();render();input.value=""};w.querySelector("#fileexport").onclick=()=>download("fos-file-list.json",JSON.stringify(state.files.map(f=>({name:f.name,size:f.size})),null,2),"application/json");render()}
+function bindSettings(w){w.querySelector("#settinguser").value=state.user;w.querySelector("#settinglang").value=state.language;w.querySelector("#usersave").onclick=()=>{state.user=w.querySelector("#settinguser").value.trim()||"User";save();$("topuser").textContent=state.user;$("startuser").textContent=state.user;toast(t("saved"))};w.querySelector("#settinglang").onchange=e=>setLanguage(e.target.value);w.querySelector("#backup").onclick=()=>download("fos-backup.json",JSON.stringify(state,null,2),"application/json");let file=w.querySelector("#restorefile");w.querySelector("#restore").onclick=()=>file.click();file.onchange=async()=>{try{let d=JSON.parse(await file.files[0].text());if(!d||typeof d!=="object")throw Error();state={...defaults,...d};save();location.reload()}catch{toast(t("backuperror"))}};w.querySelector("#resetdata").onclick=()=>{if(confirm(t("confirmreset"))){localStorage.removeItem(STORE);location.reload()}}}
+function bindCode(w){let c=w.querySelector("#codeinput"),f=w.querySelector("#codepreview");let run=()=>f.srcdoc=c.value;w.querySelector("#coderun").onclick=run;w.querySelector("#codeexport").onclick=()=>download("fos-project.html",c.value,"text/html");run()}
+function bindTerminal(w){let input=w.querySelector("#terminput"),out=w.querySelector("#termout");input.onkeydown=e=>{if(e.key!=="Enter")return;let raw=input.value.trim(),p=raw.split(/\s+/),result="",cmd=p[0];switch(cmd){case"help":result="help, about, date, time, apps, user, clear, theme mint, theme dark, open [app]";break;case"about":result="FOS Sweet Mint 0.1";break;case"date":result=new Date().toLocaleDateString(state.language);break;case"time":result=new Date().toLocaleTimeString(state.language);break;case"apps":result=apps.map(a=>a[0]).join(", ");break;case"user":result=state.user;break;case"clear":out.innerHTML="";input.value="";return;case"theme":if(["mint","dark"].includes(p[1])){setTheme(p[1]);result=t("themechanged")}break;case"open":if(apps.some(a=>a[0]===p[1])){openApp(p[1]);result="OK"}else result=t("notfound");break;default:result=t("unknown")}out.innerHTML+="<br>fos&gt; "+esc(raw)+"<br>"+esc(result);out.scrollTop=out.scrollHeight;input.value=""}}
+function bindCalc(w){let display=w.querySelector("#calcdisplay"),buttons=["7","8","9","÷","4","5","6","×","1","2","3","−","0",".","C","+","(",")","⌫","="],expr="";w.querySelector("#calcbuttons").innerHTML=buttons.map(x=>`<button>${x}</button>`).join("");w.querySelectorAll("#calcbuttons button").forEach(b=>b.onclick=()=>{let x=b.textContent;if(x==="C")expr="";else if(x==="⌫")expr=expr.slice(0,-1);else if(x==="="){try{if(!/^[0-9+\-*/().\s]+$/.test(expr))throw Error();let n=Function('"use strict";return ('+expr+')')();if(!Number.isFinite(n))throw Error();expr=String(n)}catch{expr="";display.value="Error";return}}else expr+=({"÷":"/","×":"*","−":"-"}[x]||x);display.value=expr||"0"})}
+function bindCalendar(w){let d=new Date(),first=new Date(d.getFullYear(),d.getMonth(),1),days=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),html=`<h3>${d.toLocaleDateString(state.language,{month:"long",year:"numeric"})}</h3><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center">`;for(let x of ["Mo","Tu","We","Th","Fr","Sa","Su"])html+=`<b>${x}</b>`;for(let i=0;i<(first.getDay()+6)%7;i++)html+="<span></span>";for(let n=1;n<=days;n++)html+=`<span class="tile">${n}</span>`;w.querySelector("#calendarview").innerHTML=html+"</div>"}
+function bindMonitor(w){w.querySelector("#platforminfo").textContent=navigator.platform||"Browser";w.querySelector("#screeninfo").textContent=screen.width+" × "+screen.height;w.querySelector("#storageinfo").textContent=(new Blob([localStorage.getItem(STORE)||""]).size/1024).toFixed(1)+" KB";w.querySelector("#onlineinfo").textContent=navigator.onLine?"Online":"Offline"}
+function bindGames(w){let target=0;function round(){target=1+Math.floor(Math.random()*20);w.querySelector("#gamearea").innerHTML=`<input id="guess" type="number" min="1" max="20" placeholder="${t("guess")}"><button id="check">${t("check")}</button><p id="msg"></p>`;w.querySelector("#check").onclick=()=>{let n=Number(w.querySelector("#guess").value);w.querySelector("#msg").textContent=n===target?t("correct"):n<target?t("small"):t("big")}}w.querySelector("#newgame").onclick=round;round()}
+function bindGallery(w){let input=w.querySelector("#imagefile");input.onchange=()=>{let f=input.files[0];if(!f)return;let url=URL.createObjectURL(f);w.querySelector("#imageview").innerHTML=`<img alt="Preview" src="${url}" style="max-width:100%;max-height:300px;margin-top:12px;border-radius:12px">`}}
+function dataURL(f){return new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)})}
+function download(name,data,type){let u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+window.addEventListener("keydown",e=>{if(e.key==="Escape"){$("startmenu").style.display="none";$("control").style.display="none"}});
+renderText();boot();
+</script>
+</body>
+</html> fos sweet mind was made by virtuelL i have no copy right so pls dont delete my name only credits go to me here 
